@@ -133,7 +133,10 @@
     }
     el.innerHTML = head + (items || '<div class="empty">ไม่มีรายการรอตรวจ ใบแจ้งหนี้ที่ส่งมาตรวจครบแล้ว</div>') + sumHtml + '<div id="rv-msg" class="form-msg" role="alert"></div>';
     el.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', async () => {
+      const sibs = [...el.querySelectorAll('[data-r]')].filter((x) => x !== b && x.dataset.pa === b.dataset.pa && !x.disabled); // ปุ่มตัวเลือกอื่นของคำถามเดียวกัน: ปิดระหว่างรอ กันกดสองทาง
+      sibs.forEach((x) => { x.disabled = true; });
       const ok = await UI.run(b, $('rv-msg'), async () => { const r = await FMApi.call('statements.resolve', { action_id: b.dataset.pa, choice: b.dataset.r }); return r || true; });
+      sibs.forEach((x) => { if (x.isConnected) x.disabled = false; });
       if (!ok) return;
       UI.toast((ok && ok.message) || 'บันทึกแล้ว');
       await reload();
