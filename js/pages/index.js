@@ -41,7 +41,7 @@
     const best = Object.keys(now).map((c) => ({ c, now: now[c], prev: prev[c] || 0, diff: FM.sum([now[c], -(prev[c] || 0)]) })).sort((a, b) => b.diff - a.diff)[0];
     if (!best) { el.textContent = `สัปดาห์นี้ (${UI.range(wf, t0)}) ยังไม่มีรายจ่าย`; return; }
     const top = FM.inRange(wf, t0).filter((t) => isExp(t) && t.category === best.c).sort((a, b) => b.amount - a.amount)[0];
-    el.innerHTML = `${esc(cn(best.c))} ${UI.range(wf, t0)} <b>${UI.moneyText(best.now)}</b> ${best.diff >= 0 ? 'มากกว่า' : 'น้อยกว่า'}ช่วงเดียวกันของสัปดาห์ก่อน (${UI.range(lf, lt)}) <b>${UI.moneyText(Math.abs(best.diff))}</b>${top ? ` ส่วนใหญ่จาก ${esc(top.merchant)} ${UI.moneyText(top.amount)}` : ''}`;
+    el.innerHTML = `${esc(cn(best.c))} ${UI.range(wf, t0)} <b>${UI.moneyText(best.now)}</b> ${best.diff >= 0 ? 'มากกว่า' : 'น้อยกว่า'}ช่วงเดียวกันของสัปดาห์ก่อน (${UI.range(lf, lt)}) <b>${UI.moneyText(Math.abs(best.diff))}</b>${top ? ` ส่วนใหญ่จาก ${esc(FM.txTitle(top))} ${UI.moneyText(top.amount)}` : ''}`;
   }
 
   /* ---------- เงินสุทธิ ---------- */
@@ -144,7 +144,7 @@
     const peak = dv.slice().sort((a, b) => b.v - a.v)[0];
     if (peak && med && peak.v > 3 * med) {
       const t = FM.inRange(peak.d, peak.d).filter(isExp).sort((a, b) => b.amount - a.amount)[0];
-      const nm = t.recurring && FM.rec(t.recurring[0]) ? FM.rec(t.recurring[0]).name : t.merchant;
+      const nm = t.recurring && FM.rec(t.recurring[0]) ? FM.rec(t.recurring[0]).name : FM.txTitle(t);
       annotations.push({ at: days.indexOf(peak.d), label: `${nm} ${UI.moneyText(t.amount)}` });
     }
     const res = Charts.line(document.getElementById('chart'), {
@@ -212,7 +212,7 @@
     const rec = X.recent.items.filter((t) => !t.deletedAt).sort((a, b) => (a.created < b.created ? 1 : -1)).slice(0, 5);
     const rows = rec.map((t) => {
       const what = t.type === 'transfer' ? `โอน ${esc(an(t.account))} → ${esc(an(t.to))}` : `${esc(cn(t.category))} · ${esc(an(t.account))}`;
-      return `<a class="row" href="transactions.html?tx=${encodeURIComponent(t.id)}">${UI.av(t.owner)}<span class="grow"><span class="t1">${esc(t.merchant || '—')}</span><span class="t2">${what}</span></span><span class="end">${amountCell(t)}${t.needsReview ? '<span class="pill warn">โปรดตรวจ</span>' : `<span class="t2">${UI.date(t.date, { noYear: true })}${t.time ? ' ' + esc(t.time) : ''}</span>`}</span></a>`;
+      return `<a class="row" href="transactions.html?tx=${encodeURIComponent(t.id)}">${UI.av(t.owner)}<span class="grow"><span class="t1">${esc(FM.txTitle(t))}</span><span class="t2">${what}</span></span><span class="end">${amountCell(t)}${t.needsReview ? '<span class="pill warn">โปรดตรวจ</span>' : `<span class="t2">${UI.date(t.date, { noYear: true })}${t.time ? ' ' + esc(t.time) : ''}</span>`}</span></a>`;
     }).join('');
     el.innerHTML = head + `<div class="rows ruled">${rows || '<div class="empty">ยังไม่มีรายการ พิมพ์ "ข้าว 120" หรือส่งรูปสลิปในแชท LINE</div>'}</div>
       <div class="card-foot"><span class="small muted">ทั้งหมด ${X.recent.totals.count} รายการ</span><a class="link" href="transactions.html">ดูทั้งหมด</a></div>`;

@@ -104,7 +104,7 @@
         <div class="rows">${dr.map((t) => {
           const what = t.type === 'transfer' ? `โอน · ${esc(an(t.account))} → ${esc(an(t.to))}` : `${esc(cn(t.category))} · ${esc(an(t.account))}${t.time ? ' · ' + esc(t.time) : ''}`;
           const tag = t.needsReview ? '<span class="pill warn">โปรดตรวจ</span>' : t.source === 'statement' ? '<span class="t2">จากใบแจ้งหนี้</span>' : t.installment ? `<span class="t2">งวด ${esc(t.installment[1])}${t.installmentTotal ? '/' + esc(t.installmentTotal) : ''}</span>` : '';
-          return `<button type="button" class="row" data-id="${esc(t.id)}" aria-selected="${t.id === selected}">${UI.av(t.owner)}<span class="grow"><span class="t1">${esc(t.merchant || '—')}</span><span class="t2">${what}</span></span><span class="end">${amountCell(t)}${tag}</span></button>`;
+          return `<button type="button" class="row" data-id="${esc(t.id)}" aria-selected="${t.id === selected}">${UI.av(t.owner)}<span class="grow"><span class="t1">${esc(FM.txTitle(t))}</span><span class="t2">${what}</span></span><span class="end">${amountCell(t)}${tag}</span></button>`;
         }).join('')}</div>`;
     }).join('') + (next && !f.src ? '<div class="load-more"><button class="btn" type="button" id="more">โหลดเพิ่ม</button></div>' : '');
     el.querySelectorAll('button.row').forEach((b) => b.addEventListener('click', () => select(b.dataset.id, true)));
@@ -170,7 +170,7 @@
     const links = linkRows(t, L);
     const isT = t.type === 'transfer', locked = isAdjust(t);
     const conf = t.confidence != null ? ` (ความมั่นใจ ${Math.round(t.confidence * 100)}%)` : '';
-    el.innerHTML = `<div class="card-head"><button class="btn ghost sm back" type="button" id="back">${UI.icon.back}กลับ</button><h2>${esc(t.merchant || '—')}</h2><span class="meta">${esc(t.id)}</span></div>
+    el.innerHTML = `<div class="card-head"><button class="btn ghost sm back" type="button" id="back">${UI.icon.back}กลับ</button><h2>${esc(FM.txTitle(t))}</h2><span class="meta">${esc(t.id)}</span></div>
       <div class="kpi">${amountCell(t)}</div>
       <p class="subline">${UI.dateLong(t.date)}${t.time ? ' ' + esc(t.time) : ''} · ${esc(UI.ownerLine(t.owner))}${t.isRefund ? ' · คืนเงิน' : ''}</p>
       ${t.needsReview ? `<div class="notice" style="margin-top:12px">AI ไม่แน่ใจ${conf}${t.note ? ' ' + esc(t.note) : ''} ตรวจหมวด บัญชี และของใคร แล้วกดบันทึก</div>` : ''}
@@ -278,7 +278,7 @@
   }
   async function remove(t) {
     if (pendingDel.has(t.id)) return;
-    if (!(await UI.confirm('ลบรายการ', `ลบ "${t.merchant || t.id} ${UI.moneyText(t.amount)}" ใช่ไหม รายการจะไม่ถูกนับในยอดและรายงาน`, 'ลบรายการ'))) return;
+    if (!(await UI.confirm('ลบรายการ', `ลบ "${FM.txTitle(t) === '—' ? t.id : FM.txTitle(t)} ${UI.moneyText(t.amount)}" ใช่ไหม รายการจะไม่ถูกนับในยอดและรายงาน`, 'ลบรายการ'))) return;
     if (pendingDel.has(t.id)) return;
     pendingDel.add(t.id);
     const idx = items.findIndex((x) => x.id === t.id);
@@ -388,7 +388,7 @@
       const t = a.tx_id ? txs[a.tx_id] : null;
       const shot = UI.el('div', { class: 'shot' });
       const when = a.date || String(a.uploaded_at).slice(0, 10);
-      const label = UI.el('span', {}, UI.el('span', { class: 't1', style: 'display:block', text: t ? (t.merchant || '—') : 'ไม่มีรายการผูก' }), UI.el('span', { class: 'small muted', text: t ? `${UI.date(t.date, { noYear: true })} · ${UI.moneyText(t.amount)}` : UI.date(when, { noYear: true }) }));
+      const label = UI.el('span', {}, UI.el('span', { class: 't1', style: 'display:block', text: t ? FM.txTitle(t) : 'ไม่มีรายการผูก' }), UI.el('span', { class: 'small muted', text: t ? `${UI.date(t.date, { noYear: true })} · ${UI.moneyText(t.amount)}` : UI.date(when, { noYear: true }) }));
       const b = UI.el('button', { class: 'thumb', type: 'button' }, shot, label);
       b.addEventListener('click', () => { if (a.tx_id) { location.hash = '#list'; select(a.tx_id, true); } else openFull(a.attachment_id, b); });
       box.appendChild(b);

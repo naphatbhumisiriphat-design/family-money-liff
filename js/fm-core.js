@@ -29,6 +29,8 @@
   FM.sum = sum; FM.eq = eq;
 
   FM.acc = (id) => FM.accounts.find((a) => a.id === id);
+  // ชื่อรายการที่แสดงเป็นหัวแถว: merchant -> note -> ชื่อหมวด -> —
+  FM.txTitle = (t) => (t.merchant || t.note || (FM.cat(t.category) || {}).name || '—');
   FM.cat = (id) => FM.categories.find((c) => c.id === id);
   FM.rec = (id) => FM.recurring.find((r) => r.id === id);
   FM.isCard = (id) => (FM.acc(id) || {}).type === 'credit_card';
