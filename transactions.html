@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>รายการ · Family Money</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;700&family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .tx-detail { position: sticky; top: 60px; }
+  .day-sum { font-size: var(--fs-small); }
+  .toolbar { display: grid; gap: 10px; margin-bottom: 4px; }
+  .chips select.chip { appearance: none; padding-right: 28px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5l3-3' fill='none' stroke='%236b6b6b' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center / 12px; }
+  .chips .sep { flex: none; width: 1px; background: var(--border); margin: 4px 2px; }
+  .listsum { padding: 12px 0 0; color: var(--muted); font-size: var(--fs-small); }
+  .detail-sec { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  .detail-sec h3 { font-size: var(--fs-body); font-weight: 500; margin-bottom: 8px; }
+  .detail-paper { max-width: 280px; }
+  .audit .row { min-height: 44px; }
+  .back { display: none; }
+  @media (max-width: 1023px) {
+    .tx-detail { position: static; }
+    main:not(.show-detail) .tx-detail { display: none; }
+    main.show-detail .tx-list, main.show-detail .tabs, main.show-detail .title-row { display: none; }
+    .back { display: inline-flex; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap" id="main">
+  <!-- P2 ประวัติรายการ + P3 รายละเอียด/แก้ไข + P4 รูปบิล. คำถามหลัก: รายการนี้ถูกต้องไหม และอยู่ตรงไหน -->
+  <div class="title-row">
+    <div>
+      <h1>รายการ</h1>
+      <p class="finding" id="finding"></p>
+    </div>
+    <div class="actions"><button class="btn" type="button" data-add-tx>เพิ่มรายการ</button></div>
+  </div>
+  <nav class="tabs" aria-label="มุมมอง">
+    <a href="#list" id="tab-list" aria-selected="true">รายการ</a>
+    <a href="#gallery" id="tab-gallery" aria-selected="false">รูปบิลและสลิป</a>
+  </nav>
+
+  <div id="view-list" class="grid top">
+    <section class="card s7 tx-list" aria-label="รายการทั้งหมด">
+      <div class="toolbar">
+        <div class="search"><span id="search-ico"></span><label class="sr" for="q">ค้นหา</label><input class="input" id="q" type="search" maxlength="100" placeholder="ค้นหาร้าน โน้ต หรือยอด เช่น lotus, 420"></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <p class="listsum" id="listsum"></p>
+      <div id="list"></div>
+    </section>
+    <section class="card s5 tx-detail" id="detail" aria-label="รายละเอียดรายการ"></section>
+  </div>
+
+  <div id="view-gallery" hidden>
+    <section class="card" aria-label="รูปบิลและสลิป">
+      <div class="card-head"><div class="month-nav"><button class="btn ghost sm" type="button" id="prev-m" aria-label="เดือนก่อน">‹</button><h2 id="gal-title"></h2><button class="btn ghost sm" type="button" id="next-m" aria-label="เดือนถัดไป">›</button></div><span class="meta">รูปเก็บใน Google Drive ของบ้าน ไม่เปิดลิงก์สาธารณะ</span></div>
+      <div class="gallery" id="gallery"></div>
+    </section>
+  </div>
+  <div id="foot"></div>
+</main>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="js/config.js"></script>
+<script src="js/fm-core.js"></script>
+<script src="js/api.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/pages/add.js"></script>
+<script src="js/pages/transactions.js"></script>
+</body>
+</html>

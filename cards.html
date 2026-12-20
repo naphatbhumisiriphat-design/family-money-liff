@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>บัตรเครดิตและผ่อน · Family Money</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;700&family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .kstrip { display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
+  .kstrip > div { padding: 0 20px; }
+  .kstrip > div:first-child { padding-left: 0; }
+  .kstrip > div + div { border-left: 1px solid var(--border); }
+  .ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: var(--fs-small); color: var(--muted); }
+  .mm { padding: 12px 0; }
+  .mm + .mm { border-top: 1px solid var(--rule); }
+  .mm .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  @media (min-width: 1024px) {
+    #b-strip { order: 0; } .c-card { order: 1; } #b-review { order: 3; } #b-inst { order: 4; }
+  }
+  @media (max-width: 767px) {
+    .kstrip { grid-template-columns: 1fr 1fr; gap: 12px 0; }
+    .kstrip > div:first-child { grid-column: 1 / -1; padding: 0 0 12px; border-bottom: 1px solid var(--border); }
+    .kstrip > div:nth-child(2) { padding-left: 0; border-left: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap" id="main">
+  <!-- P5 บัตร/ผ่อน. คำถามหลัก: ติดหนี้บัตรเท่าไร ต้องจ่ายเมื่อไร และผ่อนเหลืออีกเท่าไร -->
+  <div class="title-row">
+    <div>
+      <h1>บัตรเครดิตและผ่อน</h1>
+      <p class="finding" id="finding"></p>
+    </div>
+    <div class="actions"><button class="btn" type="button" id="add-inst">เพิ่มแผนผ่อน</button></div>
+  </div>
+  <div class="grid top" id="grid">
+    <section class="card soft s12" id="b-strip" aria-label="สรุปหนี้บัตร"></section>
+    <section class="card s5" id="b-review" aria-label="รอตรวจจากใบแจ้งหนี้"></section>
+    <section class="card s7" id="b-inst" aria-label="ผ่อนอยู่"></section>
+  </div>
+  <div id="foot"></div>
+</main>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="js/config.js"></script>
+<script src="js/fm-core.js"></script>
+<script src="js/api.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/pages/add.js"></script>
+<script src="js/pages/cards.js"></script>
+</body>
+</html>
