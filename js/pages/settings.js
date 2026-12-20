@@ -158,6 +158,7 @@
     if (!r) return false;
     savedAt = clock(); if (okText) UI.toast(okText); await reload(); return true;
   }
+  const pendingCatDel = new Set();
   function bindCategories() {
     const byId = (id) => FM.cat(id);
     document.querySelectorAll('[data-tog]').forEach((s) => s.addEventListener('change', async () => {
@@ -189,7 +190,19 @@
     document.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
       const c = byId(b.dataset.del);
       if (!(await UI.confirm('ลบหมวด', `ลบหมวด "${c.name}" ใช่ไหม ลบได้เฉพาะหมวดที่ยังไม่เคยใช้ (ถ้าเคยใช้แล้วให้ปิดใช้แทน)`, 'ลบหมวด'))) return;
-      await catSave(b, () => FMApi.call('categories.delete', { category_id: c.id }), c.type, 'ลบหมวดแล้ว', 'กำลังลบ…');
+      if (pendingCatDel.has(c.id)) return;
+      // optimistic: เอาหมวดออกจากหน้าทันที ส่งลบตามหลัง ล้มเหลว -> คืนหมวด + แจ้งเตือน
+      pendingCatDel.add(c.id);
+      const i = FM.categories.indexOf(c), j = catStats.findIndex((x) => x.id === c.id), st = j >= 0 ? catStats[j] : null;
+      if (i >= 0) FM.categories.splice(i, 1);
+      if (j >= 0) catStats.splice(j, 1);
+      route(); UI.toast('ลบหมวดแล้ว');
+      try { await FMApi.call('categories.delete', { category_id: c.id }); savedAt = clock(); const el = $('saved-cat'); if (el) el.textContent = `บันทึกแล้ว ${savedAt}`; }
+      catch (e) {
+        if (!FM.categories.some((x) => x.id === c.id)) FM.categories.splice(Math.min(Math.max(i, 0), FM.categories.length), 0, c);
+        if (st && !catStats.some((x) => x.id === c.id)) catStats.splice(Math.min(Math.max(j, 0), catStats.length), 0, st);
+        route(); UI.toast(`ลบหมวดไม่สำเร็จ ${(e && e.message) || 'กรุณาลองใหม่อีกครั้ง'} คืนหมวดให้แล้วค่ะ`);
+      } finally { pendingCatDel.delete(c.id); }
     }));
     const move = (id, k) => {
       const c = byId(id); const list = FM.categories.filter((x) => x.type === c.type).sort((a, b) => a.sort - b.sort);

@@ -51,7 +51,7 @@
   async function fetchReviewCount() {
     try { reviewCount = (await FMApi.call('tx.list', { needs_review: true })).totals.count; } catch (e) { /* แสดงเลขเดิม */ }
   }
-  const visible = () => (f.src ? items.filter((t) => t.source === f.src) : items);
+  const visible = () => items.filter((t) => !pendingDel.has(t.id) && (!f.src || t.source === f.src));
 
   function renderFinding() {
     const n = totals ? totals.count : 0;
@@ -265,25 +265,41 @@
     }
     if (!r) return;
     UI.toast('บันทึกแล้ว');
-    await Promise.all([fetchList(true), fetchReviewCount()]);
+    await Promise.all([fetchList(true).then(() => { renderChips(); renderFinding(); }), fetchReviewCount().then(renderChips), loadDetail(t.id)]);
     renderChips(); renderFinding();
-    await loadDetail(t.id);
   }
 
+  // ลบแบบ optimistic: เอาแถวออกทันที แล้วส่ง tx.delete ตามหลัง; ล้มเหลว -> คืนแถว + แจ้งเตือน
+  const pendingDel = new Set();
+  window.addEventListener('beforeunload', (e) => { if (pendingDel.size) { e.preventDefault(); e.returnValue = ''; } });
+  async function refreshAfter() {
+    await Promise.all([fetchList(true), fetchReviewCount()]);
+    renderChips(); renderFinding(); renderDetail();
+  }
   async function remove(t) {
+    if (pendingDel.has(t.id)) return;
     if (!(await UI.confirm('ลบรายการ', `ลบ "${t.merchant || t.id} ${UI.moneyText(t.amount)}" ใช่ไหม รายการจะไม่ถูกนับในยอดและรายงาน`, 'ลบรายการ'))) return;
-    const ok = await UI.run($('del'), $('e-msg'), async () => { await FMApi.call('tx.delete', { tx_id: t.id }); return true; }, 'กำลังลบ…');
-    if (!ok) return;
-    // กลับหน้ารายการทันที: เอาแถวออกในหน้า แสดงยอดใหม่ แล้วค่อยโหลดจริงตามหลัง
-    selected = ''; D = null; dState = 'idle';
-    items = items.filter((x) => x.id !== t.id);
+    if (pendingDel.has(t.id)) return;
+    pendingDel.add(t.id);
+    const idx = items.findIndex((x) => x.id === t.id);
+    const row = idx >= 0 ? items[idx] : null;
+    const prevTotals = totals;
+    if (selected === t.id) { selected = ''; D = null; dState = 'idle'; main.classList.remove('show-detail'); history.replaceState(null, '', location.pathname + location.hash); }
+    if (idx >= 0) items.splice(idx, 1);
     if (totals) totals = Object.assign({}, totals, { count: Math.max(0, totals.count - 1) });
-    main.classList.remove('show-detail'); history.replaceState(null, '', location.pathname + location.hash);
     renderList(); renderFinding(); renderDetail();
     window.scrollTo(0, 0);
     UI.toast('ลบแล้ว');
-    await Promise.all([fetchList(true), fetchReviewCount()]);
-    renderChips(); renderFinding(); renderDetail();
+    let failed = null;
+    try { await FMApi.call('tx.delete', { tx_id: t.id }); } catch (e) { failed = e || new Error(''); }
+    pendingDel.delete(t.id);
+    if (failed) {
+      if (failed.code === 'NOT_FOUND') { await refreshAfter(); return; } // ถูกลบไปแล้วจากที่อื่น
+      if (row && !items.some((x) => x.id === t.id)) { items.splice(Math.min(idx, items.length), 0, row); if (prevTotals && totals) totals = Object.assign({}, totals, { count: totals.count + 1 }); }
+      renderList(); renderFinding();
+      UI.toast(`ลบรายการไม่สำเร็จ ${failed.message || 'กรุณาลองใหม่อีกครั้ง'} คืนรายการให้แล้วค่ะ`);
+    }
+    if (!pendingDel.size) await refreshAfter();
   }
 
   /* ---------- รูปแนบ ---------- */
