@@ -167,11 +167,24 @@
   };
   UI.clearErrors = (root) => { root.querySelectorAll('.ferr').forEach((m) => m.remove()); root.querySelectorAll('[aria-invalid]').forEach((i) => { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); }); };
   // เรียก API ระหว่างนั้นปิดปุ่ม; ผิดพลาด -> แสดงข้อความในกล่อง msgEl (textContent) และคืน undefined
-  UI.run = async (btn, msgEl, fn) => {
+  // busyText (ถ้าให้) เปลี่ยนข้อความปุ่มทันทีระหว่างรอ แล้วคืนค่าเดิม (ใช้กับปุ่มที่มีแต่ข้อความล้วน)
+  UI.run = async (btn, msgEl, fn, busyText) => {
     if (msgEl) msgEl.textContent = '';
-    const prev = btn ? btn.disabled : false; if (btn) btn.disabled = true;
-    try { return await fn(); } catch (e) { if (msgEl) msgEl.textContent = (e && e.message) || 'เกิดข้อผิดพลาด'; else UI.toast((e && e.message) || 'เกิดข้อผิดพลาด'); return undefined; } finally { if (btn) btn.disabled = prev; }
+    const prev = btn ? btn.disabled : false; if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+    const prevText = btn && busyText ? btn.textContent : null; if (prevText !== null) btn.textContent = busyText;
+    try { return await fn(); } catch (e) { if (msgEl) msgEl.textContent = (e && e.message) || 'เกิดข้อผิดพลาด'; else UI.toast((e && e.message) || 'เกิดข้อผิดพลาด'); return undefined; } finally { if (btn) { btn.disabled = prev; btn.removeAttribute('aria-busy'); if (prevText !== null && btn.isConnected) btn.textContent = prevText; } }
   };
+  // ยืนยันในหน้า (แทน window.confirm ที่ LINE in-app browser บางรุ่นปิดเงียบ ๆ แล้วคืน false) -> Promise<boolean>
+  UI.confirm = (title, message, okLabel = 'ยืนยัน', danger = true) => new Promise((resolve) => {
+    const d = UI.dialog('confirm-dlg', title, `<p style="margin-bottom:16px;overflow-wrap:anywhere">${UI.esc(message)}</p><div class="form-actions"><button class="btn ghost" type="button" data-no>ยกเลิก</button><button class="btn ${danger ? 'danger' : 'primary'}" type="button" data-yes>${UI.esc(okLabel)}</button></div>`);
+    let done = false;
+    const fin = (v) => { if (done) return; done = true; if (d.open) d.close(); resolve(v); }; // ไม่พึ่งอีเวนต์ close (บางเบราว์เซอร์ส่งช้า/ไม่ส่ง)
+    d.querySelector('[data-yes]').addEventListener('click', () => fin(true));
+    d.querySelector('[data-no]').addEventListener('click', () => fin(false));
+    d.querySelector('[data-close]').addEventListener('click', () => fin(false));
+    d.addEventListener('close', () => fin(false)); // Esc / ปุ่มปิด
+    d.showModal();
+  });
   // dialog แบบ sheet: UI.dialog(id, title, bodyHtml) (bodyHtml ต้อง esc ข้อมูลมาแล้ว) มีปุ่ม [data-close]
   UI.dialog = (id, title, bodyHtml) => {
     const old = document.getElementById(id); if (old) old.remove();

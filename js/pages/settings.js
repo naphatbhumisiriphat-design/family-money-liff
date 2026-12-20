@@ -32,8 +32,8 @@
     catStats = c; sched = s;
   }
   const msgBox = (id) => `<p class="form-msg" id="${id}" role="alert"></p>`;
-  const act = async (btn, msgId, fn, okText) => {
-    const r = await UI.run(btn, $(msgId), async () => { await fn(); return true; });
+  const act = async (btn, msgId, fn, okText, busyText) => {
+    const r = await UI.run(btn, $(msgId), async () => { await fn(); return true; }, busyText || 'กำลังบันทึก…');
     if (!r) return false;
     UI.toast(okText || 'บันทึกแล้ว'); await reload(); return true;
   };
@@ -82,7 +82,7 @@
   }
   function bindAccounts() {
     document.querySelectorAll('[data-acc]').forEach((b) => b.addEventListener('click', () => { selAcc = b.dataset.acc; newAcc = false; route(); }));
-    document.querySelectorAll('[data-reopen]').forEach((b) => b.addEventListener('click', async () => { await UI.run(b, null, async () => { await FMApi.call('accounts.upsert', { account_id: b.dataset.reopen, active: true }); UI.toast('เปิดใช้แล้ว'); await reload(); }); }));
+    document.querySelectorAll('[data-reopen]').forEach((b) => b.addEventListener('click', async () => { await UI.run(b, null, async () => { await FMApi.call('accounts.upsert', { account_id: b.dataset.reopen, active: true }); UI.toast('เปิดใช้แล้ว'); await reload(); }, 'กำลังเปิด…'); }));
     const ed = $('acc-ed'); if (!ed) return;
     const a = newAcc ? null : FM.acc(selAcc);
     const typeSel = $('a-type');
@@ -112,7 +112,7 @@
       const r = await act($('a-save'), 'a-msg', async () => { const saved = await FMApi.call('accounts.upsert', p); if (!a && saved) { selAcc = saved.id; newAcc = false; } });
       return r;
     });
-    const cl = $('a-close'); if (cl) cl.addEventListener('click', async () => { if (!confirm(`ปิดบัญชี "${a.name}" ใช่ไหม ประวัติรายการยังอยู่ครบ`)) return; await act(cl, 'a-msg', () => FMApi.call('accounts.upsert', { account_id: a.id, active: false }), 'ปิดบัญชีแล้ว'); });
+    const cl = $('a-close'); if (cl) cl.addEventListener('click', async () => { if (!(await UI.confirm('ปิดบัญชี', `ปิดบัญชี "${a.name}" ใช่ไหม ประวัติรายการยังอยู่ครบ`, 'ปิดบัญชี'))) return; await act(cl, 'a-msg', () => FMApi.call('accounts.upsert', { account_id: a.id, active: false }), 'ปิดบัญชีแล้ว', 'กำลังปิด…'); });
     const aj = $('a-adjust'); if (aj) aj.addEventListener('click', () => openAdjust(a));
   }
   function openAdjust(a) {
@@ -127,7 +127,7 @@
       if (!isFinite(bal)) errs['j-bal'] = 'กรอกยอดเป็นตัวเลข';
       if (!FM.validDate(date) || date < min || date > today()) errs['j-date'] = `เลือกวันที่ระหว่าง ${UI.date(min)} ถึงวันนี้`;
       if (showErrs(d, errs)) return;
-      const ok = await UI.run($('j-save'), $('j-msg'), async () => { await FMApi.call('adjust.create', { account_id: a.id, target_balance: bal, date }); return true; });
+      const ok = await UI.run($('j-save'), $('j-msg'), async () => { await FMApi.call('adjust.create', { account_id: a.id, target_balance: bal, date }); return true; }, 'กำลังบันทึก…');
       if (!ok) return;
       d.close(); UI.toast('ปรับยอดแล้ว ไม่นับในรายงาน'); await reload();
     });
@@ -153,8 +153,8 @@
     return sec('หมวดรายจ่าย', 'AI เลือกจากหมวดเหล่านี้ หมวดที่มีรายการแล้วลบไม่ได้ ปิดใช้แทน การเปลี่ยนบันทึกทันที', `<span>${FM.categories.filter((c) => c.type === 'expense').length} หมวด · ใช้ใน ${mon} ${used} หมวด</span><span class="saved" id="saved-cat">${savedAt ? `บันทึกแล้ว ${esc(savedAt)}` : 'บันทึกอัตโนมัติ'}</span>`, block('expense'))
       + sec('หมวดรายรับ', 'หมวด "ขายของ" ใช้คำนวณกำไรขายของคู่กับ "ต้นทุนของที่ขาย"', `<span>${FM.categories.filter((c) => c.type === 'income').length} หมวด</span>`, block('income'));
   }
-  async function catSave(btn, fn, type, okText) {
-    const r = await UI.run(btn, $('c-msg-' + type), async () => { await fn(); return true; });
+  async function catSave(btn, fn, type, okText, busyText) {
+    const r = await UI.run(btn, $('c-msg-' + type), async () => { await fn(); return true; }, busyText || 'กำลังบันทึก…');
     if (!r) return false;
     savedAt = clock(); if (okText) UI.toast(okText); await reload(); return true;
   }
@@ -162,7 +162,7 @@
     const byId = (id) => FM.cat(id);
     document.querySelectorAll('[data-tog]').forEach((s) => s.addEventListener('change', async () => {
       const c = byId(s.dataset.tog);
-      const r = await UI.run(s, $('c-msg-' + c.type), async () => { await FMApi.call('categories.upsert', { category_id: c.id, active: s.checked }); return true; });
+      const r = await UI.run(s, $('c-msg-' + c.type), async () => { await FMApi.call('categories.upsert', { category_id: c.id, active: s.checked }); return true; }, 'กำลังบันทึก…');
       if (!r) { s.checked = !s.checked; return; }
       savedAt = clock(); const el = $('saved-cat'); if (el) el.textContent = `บันทึกแล้ว ${savedAt}`;
       c.active = s.checked;
@@ -181,15 +181,15 @@
         const name = $('n-name').value.trim();
         const err = FM.checkName(name, 40) || (FM.categories.some((x) => x.type === c.type && x.id !== c.id && x.name.trim().toLowerCase() === name.toLowerCase()) ? 'มีหมวดชื่อนี้แล้ว' : '');
         UI.fieldError('n-name', err); if (err) return;
-        const ok = await UI.run($('n-save'), $('n-msg'), async () => { await FMApi.call('categories.upsert', { category_id: c.id, name }); return true; });
+        const ok = await UI.run($('n-save'), $('n-msg'), async () => { await FMApi.call('categories.upsert', { category_id: c.id, name }); return true; }, 'กำลังบันทึก…');
         if (ok) { d.close(); savedAt = clock(); UI.toast('บันทึกแล้ว'); await reload(); }
       });
       d.showModal();
     }));
     document.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
       const c = byId(b.dataset.del);
-      if (!confirm(`ลบหมวด "${c.name}" ใช่ไหม ลบได้เฉพาะหมวดที่ยังไม่เคยใช้ (ถ้าเคยใช้แล้วให้ปิดใช้แทน)`)) return;
-      await catSave(b, () => FMApi.call('categories.delete', { category_id: c.id }), c.type, 'ลบหมวดแล้ว');
+      if (!(await UI.confirm('ลบหมวด', `ลบหมวด "${c.name}" ใช่ไหม ลบได้เฉพาะหมวดที่ยังไม่เคยใช้ (ถ้าเคยใช้แล้วให้ปิดใช้แทน)`, 'ลบหมวด'))) return;
+      await catSave(b, () => FMApi.call('categories.delete', { category_id: c.id }), c.type, 'ลบหมวดแล้ว', 'กำลังลบ…');
     }));
     const move = (id, k) => {
       const c = byId(id); const list = FM.categories.filter((x) => x.type === c.type).sort((a, b) => a.sort - b.sort);
@@ -280,7 +280,7 @@
       if (r) p.recurring_id = r.id;
       await act($('r-save'), 'r-msg', async () => { const s = await FMApi.call('recurring.upsert', p); if (!r && s) { selRec = s.id; newRec = false; } });
     });
-    const off = $('r-off'); if (off) off.addEventListener('click', async () => { if (!confirm(`ปิดรายการประจำ "${r.name}" ใช่ไหม บอทจะไม่เตือนอีก`)) return; selRec = ''; await act(off, 'r-msg', () => FMApi.call('recurring.upsert', { recurring_id: r.id, active: false }), 'ปิดรายการประจำแล้ว'); });
+    const off = $('r-off'); if (off) off.addEventListener('click', async () => { if (!(await UI.confirm('ปิดรายการประจำ', `ปิดรายการประจำ "${r.name}" ใช่ไหม บอทจะไม่เตือนอีก`, 'ปิดรายการ'))) return; selRec = ''; await act(off, 'r-msg', () => FMApi.call('recurring.upsert', { recurring_id: r.id, active: false }), 'ปิดรายการประจำแล้ว', 'กำลังปิด…'); });
   }
 
   /* ---------- P9 ของฉัน ---------- */

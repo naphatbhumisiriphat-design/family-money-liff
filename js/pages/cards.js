@@ -205,14 +205,14 @@
       if (Object.keys(errs).length) { const f = d.querySelector('[aria-invalid]'); if (f) f.focus(); return; }
       const par = { name, card_account_id: card, category_id: cat, monthly_amount: mon, periods_total: n, start_month: start, periods_before_tracking: before };
       if (p) par.installment_id = p.id;
-      const ok = await UI.run(d.querySelector('#i-save'), msg, async () => { await FMApi.call('installments.upsert', par); return true; });
+      const ok = await UI.run(d.querySelector('#i-save'), msg, async () => { await FMApi.call('installments.upsert', par); return true; }, 'กำลังบันทึก…');
       if (!ok) return;
       d.close(); UI.toast('บันทึกแผนผ่อนแล้ว'); await reload();
     });
     const cb = d.querySelector('#i-cancel');
     if (cb) cb.addEventListener('click', async () => {
-      if (!confirm(`ยกเลิกแผนผ่อน "${p.name}" ใช่ไหม ระบบจะไม่ลงงวดต่อไปอีก`)) return;
-      const ok = await UI.run(cb, msg, async () => { await FMApi.call('installments.upsert', { installment_id: p.id, status: 'cancelled' }); return true; });
+      if (!(await UI.confirm('ยกเลิกแผนผ่อน', `ยกเลิกแผนผ่อน "${p.name}" ใช่ไหม ระบบจะไม่ลงงวดต่อไปอีก`, 'ยกเลิกแผน'))) return;
+      const ok = await UI.run(cb, msg, async () => { await FMApi.call('installments.upsert', { installment_id: p.id, status: 'cancelled' }); return true; }, 'กำลังยกเลิก…');
       if (!ok) return;
       d.close(); UI.toast('ยกเลิกแผนแล้ว'); await reload();
     });

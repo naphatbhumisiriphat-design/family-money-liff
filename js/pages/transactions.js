@@ -249,7 +249,7 @@
     const r = await UI.run($('save'), msg, async () => {
       try { return await FMApi.call('tx.update', { tx_id: t.id, patch, updated_at: t.updatedAt }); }
       catch (e) { if (e && e.code === 'CONFLICT') conflict = true; throw e; }
-    });
+    }, 'กำลังบันทึก…');
     if (conflict) {
       msg.textContent = '';
       const box = $('conflict'); box.innerHTML = '';
@@ -271,12 +271,17 @@
   }
 
   async function remove(t) {
-    if (!confirm(`ลบ "${t.merchant || t.id} ${UI.moneyText(t.amount)}" ใช่ไหม รายการจะไม่ถูกนับในยอดและรายงาน`)) return;
-    const ok = await UI.run($('del'), $('e-msg'), async () => { await FMApi.call('tx.delete', { tx_id: t.id }); return true; });
+    if (!(await UI.confirm('ลบรายการ', `ลบ "${t.merchant || t.id} ${UI.moneyText(t.amount)}" ใช่ไหม รายการจะไม่ถูกนับในยอดและรายงาน`, 'ลบรายการ'))) return;
+    const ok = await UI.run($('del'), $('e-msg'), async () => { await FMApi.call('tx.delete', { tx_id: t.id }); return true; }, 'กำลังลบ…');
     if (!ok) return;
-    UI.toast('ลบแล้ว');
+    // กลับหน้ารายการทันที: เอาแถวออกในหน้า แสดงยอดใหม่ แล้วค่อยโหลดจริงตามหลัง
     selected = ''; D = null; dState = 'idle';
+    items = items.filter((x) => x.id !== t.id);
+    if (totals) totals = Object.assign({}, totals, { count: Math.max(0, totals.count - 1) });
     main.classList.remove('show-detail'); history.replaceState(null, '', location.pathname + location.hash);
+    renderList(); renderFinding(); renderDetail();
+    window.scrollTo(0, 0);
+    UI.toast('ลบแล้ว');
     await Promise.all([fetchList(true), fetchReviewCount()]);
     renderChips(); renderFinding(); renderDetail();
   }
