@@ -31,6 +31,11 @@
   FM.acc = (id) => FM.accounts.find((a) => a.id === id);
   // ชื่อรายการที่แสดงเป็นหัวแถว: merchant -> note -> ชื่อหมวด -> —
   FM.txTitle = (t) => (t.merchant || t.note || (FM.cat(t.category) || {}).name || '—');
+  // ป้ายช่อง merchant: "ร้าน / ผู้รับ" เฉพาะรายการจากสลิป/รูปที่ merchant เป็นชื่อบนเอกสาร; ข้อความพิมพ์/เว็บ/ที่ผู้ใช้ตอบเอง = "รายการ"
+  FM.merchantLabel = (t) => {
+    const item = t && t.merchantIsItem !== undefined ? t.merchantIsItem : !(t && (t.source === 'line_image' || t.source === 'line_file'));
+    return item ? 'รายการ' : 'ร้าน / ผู้รับ';
+  };
   FM.cat = (id) => FM.categories.find((c) => c.id === id);
   FM.rec = (id) => FM.recurring.find((r) => r.id === id);
   FM.isCard = (id) => (FM.acc(id) || {}).type === 'credit_card';

@@ -23,7 +23,7 @@
           <div class="field" id="f-cat-wrap"><label for="f-cat">หมวด</label><select class="input" id="f-cat"></select></div>
           <div class="field" id="f-to-wrap" hidden><label for="f-to">ไปบัญชี</label><select class="input" id="f-to"></select></div>
           <div class="field full"><span class="flabel">ของใคร</span>${UI.seg('owner', FM.owners.map((o) => [o, UI.who(o)]), me || 'SHARED', 'full')}</div>
-          <div class="field full"><label for="f-mer">ร้าน / ผู้รับ</label><input class="input" id="f-mer" maxlength="200" placeholder="เช่น ข้าวมันไก่"></div>
+          <div class="field full"><label for="f-mer">รายการ</label><input class="input" id="f-mer" maxlength="200" placeholder="เช่น ข้าวมันไก่"></div>
           <div class="field full"><label for="f-note">โน้ต</label><textarea class="input" id="f-note" maxlength="500"></textarea></div>
         </div>
         <p class="form-msg" id="f-msg" role="alert"></p>

@@ -125,7 +125,7 @@
     if (push) { main.classList.add('show-detail'); history.replaceState(null, '', `?tx=${encodeURIComponent(id)}${location.hash}`); if (window.matchMedia('(max-width: 1023px)').matches) window.scrollTo(0, 0); }
   }
 
-  const AF = { type: 'ประเภท', amount: 'จำนวนเงิน', date: 'วันที่', time: 'เวลา', account_id: 'บัญชี', to_account_id: 'ไปบัญชี', category_id: 'หมวด', owner: 'ของใคร', merchant: 'ร้าน/ผู้รับ', note: 'โน้ต', needs_review: 'ตรวจแล้ว' };
+  const AF = { type: 'ประเภท', amount: 'จำนวนเงิน', date: 'วันที่', time: 'เวลา', account_id: 'บัญชี', to_account_id: 'ไปบัญชี', category_id: 'หมวด', owner: 'ของใคร', merchant: 'รายการ', note: 'โน้ต', needs_review: 'ตรวจแล้ว' };
   const TYPE = { expense: 'รายจ่าย', income: 'รายรับ', transfer: 'โอน' };
   function auditVal(k, v) {
     if (v == null || v === '') return '—';
@@ -136,12 +136,13 @@
     if (k === 'needs_review') return v === true || v === 'TRUE' || v === 'true' ? 'ใช่' : 'ไม่ใช่';
     const s = String(v); return s.length > 28 ? s.slice(0, 28) + '…' : s;
   }
-  function auditText(a) {
+  function auditText(a, t) {
+    const AFL = t && t.merchantIsItem === false ? Object.assign({}, AF, { merchant: 'ร้าน/ผู้รับ' }) : AF; // สลิปที่ merchant เป็นชื่อร้านบนเอกสาร
     if (a.action === 'create') return 'สร้างรายการ';
     if (a.action === 'delete') return 'ลบรายการ';
     if (a.action === 'update' && a.after && typeof a.after === 'object') {
-      const ks = Object.keys(a.after).filter((k) => AF[k]);
-      if (ks.length) return ks.slice(0, 3).map((k) => `${AF[k]}: ${auditVal(k, a.before ? a.before[k] : '')} → ${auditVal(k, a.after[k])}`).join(' · ') + (ks.length > 3 ? ` และอีก ${ks.length - 3}` : '');
+      const ks = Object.keys(a.after).filter((k) => AFL[k]);
+      if (ks.length) return ks.slice(0, 3).map((k) => `${AFL[k]}: ${auditVal(k, a.before ? a.before[k] : '')} → ${auditVal(k, a.after[k])}`).join(' · ') + (ks.length > 3 ? ` และอีก ${ks.length - 3}` : '');
     }
     return a.what || a.action || '';
   }
@@ -186,7 +187,7 @@
           <div class="field" id="e-cat-wrap"${isT ? ' hidden' : ''}><label for="e-cat">หมวด</label><select class="input" id="e-cat"></select></div>
           <div class="field" id="e-to-wrap"${isT ? '' : ' hidden'}><label for="e-to">ไปบัญชี</label><select class="input" id="e-to"></select></div>
           <div class="field full"><span class="flabel">ของใคร</span>${UI.seg('eowner', FM.owners.map((o) => [o, UI.who(o)]), t.owner, 'full')}</div>
-          <div class="field"><label for="e-mer">ร้าน / ผู้รับ</label><input class="input" id="e-mer" maxlength="200" value="${esc(t.merchant)}"></div>
+          <div class="field"><label for="e-mer">${esc(FM.merchantLabel(t))}</label><input class="input" id="e-mer" maxlength="200" value="${esc(t.merchant)}"></div>
           <div class="field"><label for="e-time">เวลา</label><input class="input" id="e-time" type="time" value="${esc(t.time)}"></div>
           <div class="field full"><label for="e-note">โน้ต</label><textarea class="input" id="e-note" maxlength="500">${esc(t.note)}</textarea></div>
         </div>
@@ -194,7 +195,7 @@
         <div class="form-actions"><button class="btn danger left" type="button" id="del">ลบรายการ</button><button class="btn ghost" type="button" id="cancel">ยกเลิก</button><button class="btn primary" type="submit" id="save">บันทึก</button></div>
       </form>`}
       <div class="detail-sec"><h3>รูปบิล / สลิป</h3><div id="att"></div></div>
-      <div class="detail-sec audit"><h3>ประวัติการแก้ไข</h3><div class="rows ruled">${(D.audit || []).slice().reverse().map((a) => `<div class="row">${auditAv(a)}<span class="grow"><span class="t1">${esc(auditText(a))}</span><span class="t2">${esc(auditBy(a))} · ${esc(chName[a.ch] || srcName[t.source] || a.ch || '')}</span></span><span class="end"><span class="t2">${UI.date(String(a.at).slice(0, 10), { noYear: true })} ${esc(String(a.at).slice(11, 16))}</span></span></div>`).join('') || '<div class="empty">ยังไม่มีประวัติ</div>'}</div></div>`;
+      <div class="detail-sec audit"><h3>ประวัติการแก้ไข</h3><div class="rows ruled">${(D.audit || []).slice().reverse().map((a) => `<div class="row">${auditAv(a)}<span class="grow"><span class="t1">${esc(auditText(a, t))}</span><span class="t2">${esc(auditBy(a))} · ${esc(chName[a.ch] || srcName[t.source] || a.ch || '')}</span></span><span class="end"><span class="t2">${UI.date(String(a.at).slice(0, 10), { noYear: true })} ${esc(String(a.at).slice(11, 16))}</span></span></div>`).join('') || '<div class="empty">ยังไม่มีประวัติ</div>'}</div></div>`;
     $('back').addEventListener('click', () => { main.classList.remove('show-detail'); history.replaceState(null, '', location.pathname + location.hash); });
     renderAttachment(t);
     if (!locked) bindEdit(t);
